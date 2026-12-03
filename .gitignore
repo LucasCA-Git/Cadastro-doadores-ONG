@@ -7,9 +7,10 @@ build/
 .pub/
 *.iml
 .idea/
-android/
 ios/
-web/
+.vercel/
+.flutter-sdk/
 linux/
 macos/
 windows/
+.env.local

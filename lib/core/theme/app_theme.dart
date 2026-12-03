@@ -27,7 +27,7 @@ class AppTheme {
         centerTitle: true,
       ),
       floatingActionButtonTheme: const FloatingActionButtonThemeData(
-        backgroundColor: AppColors.secondary,
+        backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
       ),
       cardTheme: CardThemeData(

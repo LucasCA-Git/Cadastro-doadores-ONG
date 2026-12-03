@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <base href="$FLUTTER_BASE_HREF">
+  <meta charset="UTF-8">
+  <meta name="description" content="Painel de cadastro e consulta de doadores da Missão Católica Santo Angelus.">
+  <meta name="theme-color" content="#6e1423">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <title>Cadastro de doadores | Santo Angelus</title>
+  <style>
+    body { margin: 0; background: #fbf7f0; font-family: system-ui, sans-serif; }
+    .loading { display: grid; min-height: 100vh; place-items: center; color: #6e1423; }
+  </style>
+</head>
+<body>
+  <div class="loading" role="status">Carregando cadastro de doadores…</div>
+  <script>
+    window.addEventListener('flutter-first-frame', async () => {
+      document.querySelector('.loading')?.remove();
+      if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
+
+      try {
+        const response = await fetch('precache_manifest.json', { cache: 'no-store' });
+        if (!response.ok) return;
+        const digest = await crypto.subtle.digest('SHA-256', await response.arrayBuffer());
+        const version = Array.from(new Uint8Array(digest), (byte) =>
+          byte.toString(16).padStart(2, '0'),
+        ).join('');
+        await navigator.serviceWorker.register(`service-worker.js?version=${version}`, {
+          updateViaCache: 'none',
+        });
+      } catch (error) {
+        if (navigator.onLine) console.warn('Falha ao preparar o acesso offline.', error);
+      }
+    }, { once: true });
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

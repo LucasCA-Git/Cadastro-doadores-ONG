@@ -32,6 +32,7 @@ class DoadorDetailScreen extends StatelessWidget {
         actions: [
           IconButton(
             icon: const Icon(Icons.edit),
+            tooltip: 'Editar doador',
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(
                 builder: (_) => DoadorFormScreen(doador: doador),
@@ -40,12 +41,18 @@ class DoadorDetailScreen extends StatelessWidget {
           ),
           IconButton(
             icon: const Icon(Icons.delete_outline),
+            tooltip: 'Remover doador',
             onPressed: () => _confirmarRemocao(context, provider, doador.id),
           ),
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.symmetric(
+          horizontal: ((MediaQuery.sizeOf(context).width - 680) / 2)
+              .clamp(16.0, double.infinity)
+              .toDouble(),
+          vertical: 24,
+        ),
         children: [
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -63,8 +70,12 @@ class DoadorDetailScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-          _InfoTile(icone: Icons.phone, titulo: 'Telefone', valor: doador.telefone),
-          _InfoTile(icone: Icons.email_outlined, titulo: 'E-mail', valor: doador.email),
+          _InfoTile(
+              icone: Icons.phone, titulo: 'Telefone', valor: doador.telefone),
+          _InfoTile(
+              icone: Icons.email_outlined,
+              titulo: 'E-mail',
+              valor: doador.email),
           _InfoTile(
             icone: Icons.location_on_outlined,
             titulo: 'Endereço',
@@ -84,7 +95,8 @@ class DoadorDetailScreen extends StatelessWidget {
             _InfoTile(
               icone: Icons.attach_money,
               titulo: 'Valor estimado',
-              valor: 'R\$ ${doador.valorEstimado!.toStringAsFixed(2)}',
+              valor: NumberFormat.currency(locale: 'pt_BR', symbol: 'R\$')
+                  .format(doador.valorEstimado),
             ),
           _InfoTile(
             icone: Icons.event,
@@ -125,10 +137,21 @@ class DoadorDetailScreen extends StatelessWidget {
       ),
     );
 
-    if (confirmar == true) {
+    if (confirmar != true || !context.mounted) return;
+    try {
       await provider.remover(id);
-      if (context.mounted) Navigator.of(context).pop();
+    } catch (_) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Falha ao remover. Tente novamente.')),
+      );
+      return;
     }
+    if (!context.mounted || ModalRoute.of(context)?.isCurrent != true) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Doador removido.')),
+    );
+    Navigator.of(context).pop();
   }
 }
 
