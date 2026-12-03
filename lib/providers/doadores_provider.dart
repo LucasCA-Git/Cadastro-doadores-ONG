@@ -3,9 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../data/doador_repository.dart';
 import '../models/doador.dart';
 
-/// Estado central da tela de doadores: carregamento, lista completa,
-/// filtro de busca e operações de CRUD. As telas apenas "escutam" este
-/// provider (via [Consumer]/[context.watch]) e chamam seus métodos.
+/// Mantém a lista de doadores e os indicadores do painel.
 class DoadoresProvider extends ChangeNotifier {
   DoadoresProvider(this._repository) {
     carregar();
@@ -15,35 +13,64 @@ class DoadoresProvider extends ChangeNotifier {
 
   List<Doador> _doadores = [];
   bool _carregando = false;
-  String _termoBusca = '';
+  bool _erroAoCarregar = false;
+  int _carregamento = 0;
 
   bool get carregando => _carregando;
-  String get termoBusca => _termoBusca;
+  bool get erroAoCarregar => _erroAoCarregar;
 
-  List<Doador> get doadores {
-    if (_termoBusca.trim().isEmpty) return List.unmodifiable(_doadores);
-    final termo = _termoBusca.toLowerCase();
-    return _doadores
-        .where((d) => d.nome.toLowerCase().contains(termo))
-        .toList(growable: false);
+  List<Doador> filtrar(String busca, {bool? ativo, TipoDoacao? tipo}) {
+    final termo = _normalizar(busca.trim());
+    final digitos = termo.replaceAll(RegExp(r'\D'), '');
+    final buscaNumero =
+        digitos.isNotEmpty && !RegExp(r'[^0-9\s()+-]').hasMatch(termo);
+    return _doadores.where((doador) {
+      if (ativo != null && doador.ativo != ativo) return false;
+      if (tipo != null && doador.tipoDoacao != tipo) return false;
+      return termo.isEmpty ||
+          _normalizar(doador.nome).contains(termo) ||
+          _normalizar(doador.email ?? '').contains(termo) ||
+          (buscaNumero &&
+              doador.telefone.replaceAll(RegExp(r'\D'), '').contains(digitos));
+    }).toList()
+      ..sort((a, b) => _normalizar(a.nome).compareTo(_normalizar(b.nome)));
+  }
+
+  String _normalizar(String texto) {
+    return texto
+        .toLowerCase()
+        .replaceAll(RegExp('[àáâãä]'), 'a')
+        .replaceAll(RegExp('[èéêë]'), 'e')
+        .replaceAll(RegExp('[ìíîï]'), 'i')
+        .replaceAll(RegExp('[òóôõö]'), 'o')
+        .replaceAll(RegExp('[ùúûü]'), 'u')
+        .replaceAll('ç', 'c');
   }
 
   int get totalDoadores => _doadores.length;
   int get totalAtivos => _doadores.where((d) => d.ativo).length;
-  int get totalDoacoesMensais =>
-      _doadores.where((d) => d.frequencia == FrequenciaDoacao.mensal).length;
+  int get totalDoacoesMensais => _doadores
+      .where((d) => d.ativo && d.frequencia == FrequenciaDoacao.mensal)
+      .length;
 
   Future<void> carregar() async {
+    final carregamento = ++_carregamento;
     _carregando = true;
     notifyListeners();
-    _doadores = await _repository.listar();
-    _carregando = false;
-    notifyListeners();
-  }
-
-  void buscar(String termo) {
-    _termoBusca = termo;
-    notifyListeners();
+    try {
+      final doadores = await _repository.listar();
+      if (carregamento == _carregamento) {
+        _doadores = doadores;
+        _erroAoCarregar = false;
+      }
+    } catch (_) {
+      if (carregamento == _carregamento) _erroAoCarregar = true;
+    } finally {
+      if (carregamento == _carregamento) {
+        _carregando = false;
+        notifyListeners();
+      }
+    }
   }
 
   Future<void> adicionar(Doador doador) async {

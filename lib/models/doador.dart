@@ -70,6 +70,36 @@ class Doador {
     DateTime? dataCadastro,
   }) : dataCadastro = dataCadastro ?? DateTime.now();
 
+  factory Doador.fromJson(Map<String, dynamic> json) {
+    return Doador(
+      id: json['id'] as String,
+      nome: json['nome'] as String,
+      telefone: json['telefone'] as String,
+      email: json['email'] as String?,
+      endereco: json['endereco'] as String?,
+      tipoDoacao: TipoDoacao.values.byName(json['tipoDoacao'] as String),
+      frequencia: FrequenciaDoacao.values.byName(json['frequencia'] as String),
+      valorEstimado: (json['valorEstimado'] as num?)?.toDouble(),
+      ativo: json['ativo'] as bool,
+      observacoes: json['observacoes'] as String?,
+      dataCadastro: DateTime.parse(json['dataCadastro'] as String),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+        'id': id,
+        'nome': nome,
+        'telefone': telefone,
+        'email': email,
+        'endereco': endereco,
+        'tipoDoacao': tipoDoacao.name,
+        'frequencia': frequencia.name,
+        'valorEstimado': valorEstimado,
+        'ativo': ativo,
+        'observacoes': observacoes,
+        'dataCadastro': dataCadastro.toIso8601String(),
+      };
+
   Doador copyWith({
     String? nome,
     String? telefone,

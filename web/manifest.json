@@ -1,0 +1,26 @@
+{
+  "id": "./",
+  "name": "Santo Angelus — Cadastro de Doadores",
+  "short_name": "Santo Angelus",
+  "description": "Painel de cadastro e consulta de doadores da Missão Católica Santo Angelus.",
+  "lang": "pt-BR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fbf7f0",
+  "theme_color": "#6e1423",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

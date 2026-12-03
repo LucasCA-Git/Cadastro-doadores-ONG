@@ -44,7 +44,7 @@ class _DoadorFormScreenState extends State<DoadorFormScreen> {
     _emailController = TextEditingController(text: doador?.email ?? '');
     _enderecoController = TextEditingController(text: doador?.endereco ?? '');
     _valorController = TextEditingController(
-      text: doador?.valorEstimado?.toString() ?? '',
+      text: doador?.valorEstimado?.toString().replaceAll('.', ',') ?? '',
     );
     _observacoesController =
         TextEditingController(text: doador?.observacoes ?? '');
@@ -65,57 +65,63 @@ class _DoadorFormScreenState extends State<DoadorFormScreen> {
   }
 
   Future<void> _salvar() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (_salvando || !_formKey.currentState!.validate()) return;
 
     setState(() => _salvando = true);
     final provider = context.read<DoadoresProvider>();
 
-    final valorTexto = _valorController.text.trim().replaceAll(',', '.');
-    final valorEstimado = valorTexto.isEmpty ? null : double.tryParse(valorTexto);
-
-    if (_editando) {
-      final atualizado = widget.doador!.copyWith(
-        nome: _nomeController.text.trim(),
-        telefone: _telefoneController.text.trim(),
-        email: _emailController.text.trim().isEmpty
-            ? null
-            : _emailController.text.trim(),
-        endereco: _enderecoController.text.trim().isEmpty
-            ? null
-            : _enderecoController.text.trim(),
-        tipoDoacao: _tipoDoacao,
-        frequencia: _frequencia,
-        valorEstimado: valorEstimado,
-        ativo: _ativo,
-        observacoes: _observacoesController.text.trim().isEmpty
-            ? null
-            : _observacoesController.text.trim(),
+    final original = widget.doador;
+    final doador = Doador(
+      id: original?.id ?? DateTime.now().microsecondsSinceEpoch.toString(),
+      dataCadastro: original?.dataCadastro,
+      nome: _nomeController.text.trim(),
+      telefone: _telefoneController.text.trim(),
+      email: _opcional(_emailController),
+      endereco: _opcional(_enderecoController),
+      tipoDoacao: _tipoDoacao,
+      frequencia: _frequencia,
+      valorEstimado: _lerValor(_valorController.text),
+      ativo: _ativo,
+      observacoes: _opcional(_observacoesController),
+    );
+    try {
+      if (_editando) {
+        await provider.atualizar(doador);
+      } else {
+        await provider.adicionar(doador);
+      }
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _salvando = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Falha ao salvar. Tente novamente.')),
       );
-      await provider.atualizar(atualizado);
-    } else {
-      final novo = Doador(
-        id: DateTime.now().microsecondsSinceEpoch.toString(),
-        nome: _nomeController.text.trim(),
-        telefone: _telefoneController.text.trim(),
-        email: _emailController.text.trim().isEmpty
-            ? null
-            : _emailController.text.trim(),
-        endereco: _enderecoController.text.trim().isEmpty
-            ? null
-            : _enderecoController.text.trim(),
-        tipoDoacao: _tipoDoacao,
-        frequencia: _frequencia,
-        valorEstimado: valorEstimado,
-        ativo: _ativo,
-        observacoes: _observacoesController.text.trim().isEmpty
-            ? null
-            : _observacoesController.text.trim(),
-      );
-      await provider.adicionar(novo);
+      return;
     }
 
     if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+          content:
+              Text(_editando ? 'Alterações salvas.' : 'Doador cadastrado.')),
+    );
     Navigator.of(context).pop();
+  }
+
+  String? _opcional(TextEditingController controller) {
+    final texto = controller.text.trim();
+    return texto.isEmpty ? null : texto;
+  }
+
+  double? _lerValor(String valor) {
+    final texto = valor.trim();
+    if (!RegExp(r'^(?:\d+(?:[.,]\d{1,2})?|\d{1,3}(?:\.\d{3})+,\d{1,2})$')
+        .hasMatch(texto)) {
+      return null;
+    }
+    final decimal = texto.contains(',') ? texto.replaceAll('.', '') : texto;
+    final numero = double.tryParse(decimal.replaceAll(',', '.'));
+    return numero != null && numero.isFinite ? numero : null;
   }
 
   @override
@@ -127,7 +133,12 @@ class _DoadorFormScreenState extends State<DoadorFormScreen> {
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.symmetric(
+            horizontal: ((MediaQuery.sizeOf(context).width - 680) / 2)
+                .clamp(16.0, double.infinity)
+                .toDouble(),
+            vertical: 24,
+          ),
           children: [
             TextFormField(
               controller: _nomeController,
@@ -152,6 +163,14 @@ class _DoadorFormScreenState extends State<DoadorFormScreen> {
               controller: _emailController,
               decoration: const InputDecoration(labelText: 'E-mail'),
               keyboardType: TextInputType.emailAddress,
+              validator: (value) {
+                final email = value?.trim() ?? '';
+                if (email.isEmpty ||
+                    RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(email)) {
+                  return null;
+                }
+                return 'Informe um e-mail válido';
+              },
             ),
             const SizedBox(height: 14),
             TextFormField(
@@ -160,7 +179,8 @@ class _DoadorFormScreenState extends State<DoadorFormScreen> {
             ),
             const SizedBox(height: 14),
             DropdownButtonFormField<TipoDoacao>(
-              value: _tipoDoacao,
+              initialValue: _tipoDoacao,
+              isExpanded: true,
               decoration: const InputDecoration(labelText: 'Tipo de doação'),
               items: TipoDoacao.values
                   .map((tipo) => DropdownMenuItem(
@@ -174,7 +194,8 @@ class _DoadorFormScreenState extends State<DoadorFormScreen> {
             ),
             const SizedBox(height: 14),
             DropdownButtonFormField<FrequenciaDoacao>(
-              value: _frequencia,
+              initialValue: _frequencia,
+              isExpanded: true,
               decoration: const InputDecoration(labelText: 'Frequência'),
               items: FrequenciaDoacao.values
                   .map((freq) => DropdownMenuItem(
@@ -192,7 +213,16 @@ class _DoadorFormScreenState extends State<DoadorFormScreen> {
               decoration: const InputDecoration(
                 labelText: 'Valor estimado (R\$) — opcional',
               ),
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              validator: (value) {
+                if (value == null ||
+                    value.trim().isEmpty ||
+                    _lerValor(value) != null) {
+                  return null;
+                }
+                return 'Informe um valor como 50,00';
+              },
             ),
             const SizedBox(height: 14),
             TextFormField(
@@ -222,7 +252,8 @@ class _DoadorFormScreenState extends State<DoadorFormScreen> {
                         ),
                       )
                     : const Icon(Icons.save),
-                label: Text(_editando ? 'Salvar alterações' : 'Cadastrar doador'),
+                label:
+                    Text(_editando ? 'Salvar alterações' : 'Cadastrar doador'),
               ),
             ),
           ],

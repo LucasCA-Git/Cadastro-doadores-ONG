@@ -17,11 +17,8 @@ class SantoAngelusApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
-        // Troque `InMemoryDoadorRepository()` por uma implementação real
-        // (Firebase, API própria, etc.) quando o backend estiver pronto —
-        // nenhuma tela precisa mudar por causa disso.
         ChangeNotifierProvider(
-          create: (_) => DoadoresProvider(InMemoryDoadorRepository()),
+          create: (_) => DoadoresProvider(LocalDoadorRepository()),
         ),
       ],
       child: MaterialApp(
