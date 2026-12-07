@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../core/theme/app_colors.dart';
+import '../providers/auth_provider.dart';
 import '../providers/doadores_provider.dart';
 import '../widgets/stat_card.dart';
 import 'doadores/doadores_list_screen.dart';
@@ -21,6 +22,13 @@ class HomeScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Santo Angelus'),
+        actions: [
+          IconButton(
+            tooltip: 'Sair',
+            icon: const Icon(Icons.logout),
+            onPressed: () => context.read<AuthProvider>().logout(),
+          ),
+        ],
       ),
       body: RefreshIndicator(
         onRefresh: provider.carregar,
