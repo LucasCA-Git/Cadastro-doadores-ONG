@@ -48,6 +48,36 @@ flutter run
 > "não roda na minha máquina" em projetos acadêmicos compartilhados por
 > zip/repositório.
 
+## Login e banco de dados (Firebase)
+
+O app usa **Firebase Authentication** (login dos voluntários) e
+**Cloud Firestore** (banco dos doadores na nuvem). Configuração, uma vez
+por máquina:
+
+```bash
+# Ferramentas (precisa do Node.js instalado)
+npm install -g firebase-tools
+firebase login
+dart pub global activate flutterfire_cli
+
+# Dentro do projeto
+flutter create .                       # gera android/ (se ainda não existir)
+flutter pub add firebase_core firebase_auth cloud_firestore
+flutterfire configure                  # escolha o projeto e marque "android"
+```
+
+O `flutterfire configure` gera `lib/firebase_options.dart`, que o
+`main.dart` usa. No Console do Firebase:
+
+1. **Authentication > Sign-in method**: ativar *E-mail/senha*;
+2. **Authentication > Users**: cadastrar os voluntários (não há tela de
+   "criar conta" no app, de propósito);
+3. **Firestore Database**: criar em *modo de produção* e colar o conteúdo
+   de `firestore.rules` na aba **Regras**.
+
+Gerar o APK: `flutter build apk --release` (o arquivo sai em
+`build/app/outputs/flutter-apk/app-release.apk`).
+
 ## Estrutura de pastas
 
 ```

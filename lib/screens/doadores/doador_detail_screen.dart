@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../models/doador.dart';
 import '../../providers/doadores_provider.dart';
 import 'doador_form_screen.dart';
 
@@ -28,9 +29,10 @@ class DoadorDetailScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(doador.nome),
+        title: const Text('Doador'),
         actions: [
           IconButton(
+            tooltip: 'Editar',
             icon: const Icon(Icons.edit),
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(
@@ -39,6 +41,7 @@ class DoadorDetailScreen extends StatelessWidget {
             ),
           ),
           IconButton(
+            tooltip: 'Remover',
             icon: const Icon(Icons.delete_outline),
             onPressed: () => _confirmarRemocao(context, provider, doador.id),
           ),
@@ -47,21 +50,7 @@ class DoadorDetailScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              color: (doador.ativo ? AppColors.success : AppColors.danger)
-                  .withOpacity(0.12),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Text(
-              doador.ativo ? 'Ativo' : 'Inativo',
-              style: TextStyle(
-                fontWeight: FontWeight.w600,
-                color: doador.ativo ? AppColors.success : AppColors.danger,
-              ),
-            ),
-          ),
+          _CabecalhoDoador(doador: doador),
           const SizedBox(height: 16),
           _InfoTile(icone: Icons.phone, titulo: 'Telefone', valor: doador.telefone),
           _InfoTile(icone: Icons.email_outlined, titulo: 'E-mail', valor: doador.email),
@@ -84,7 +73,8 @@ class DoadorDetailScreen extends StatelessWidget {
             _InfoTile(
               icone: Icons.attach_money,
               titulo: 'Valor estimado',
-              valor: 'R\$ ${doador.valorEstimado!.toStringAsFixed(2)}',
+              valor: NumberFormat.currency(locale: 'pt_BR', symbol: 'R\$')
+                  .format(doador.valorEstimado),
             ),
           _InfoTile(
             icone: Icons.event,
@@ -117,7 +107,8 @@ class DoadorDetailScreen extends StatelessWidget {
             onPressed: () => Navigator.of(ctx).pop(false),
             child: const Text('Cancelar'),
           ),
-          TextButton(
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
             onPressed: () => Navigator.of(ctx).pop(true),
             child: const Text('Remover'),
           ),
@@ -129,6 +120,52 @@ class DoadorDetailScreen extends StatelessWidget {
       await provider.remover(id);
       if (context.mounted) Navigator.of(context).pop();
     }
+  }
+}
+
+/// Cabeçalho com a inicial, o nome e o status do doador.
+class _CabecalhoDoador extends StatelessWidget {
+  const _CabecalhoDoador({required this.doador});
+
+  final Doador doador;
+
+  @override
+  Widget build(BuildContext context) {
+    final corStatus = doador.ativo ? AppColors.success : AppColors.danger;
+    return Padding(
+      padding: const EdgeInsets.only(top: 8, bottom: 20),
+      child: Column(
+        children: [
+          CircleAvatar(
+            radius: 38,
+            backgroundColor: AppColors.primary.withOpacity(0.12),
+            foregroundColor: AppColors.primary,
+            child: Text(
+              doador.nome.isNotEmpty ? doador.nome[0].toUpperCase() : '?',
+              style: const TextStyle(fontSize: 30, fontWeight: FontWeight.bold),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            doador.nome,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            decoration: BoxDecoration(
+              color: corStatus.withOpacity(0.12),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Text(
+              doador.ativo ? 'Ativo' : 'Inativo',
+              style: TextStyle(fontWeight: FontWeight.w600, color: corStatus),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 

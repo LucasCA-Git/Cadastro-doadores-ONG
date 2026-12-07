@@ -15,8 +15,8 @@ abstract class DoadorRepository {
   Future<void> remover(String id);
 }
 
-/// Implementação simples em memória, com alguns registros de exemplo
-/// para já demonstrar a listagem, busca e o cadastro funcionando.
+/// Implementação simples em memória (útil para testes).
+/// O app em produção usa [SqliteDoadorRepository].
 class InMemoryDoadorRepository implements DoadorRepository {
   final List<Doador> _doadores = [
     Doador(

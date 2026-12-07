@@ -70,6 +70,38 @@ class Doador {
     DateTime? dataCadastro,
   }) : dataCadastro = dataCadastro ?? DateTime.now();
 
+  Map<String, dynamic> toMap() {
+    return {
+      'id': id,
+      'nome': nome,
+      'telefone': telefone,
+      'email': email,
+      'endereco': endereco,
+      'tipo_doacao': tipoDoacao.name,
+      'frequencia': frequencia.name,
+      'valor_estimado': valorEstimado,
+      'ativo': ativo ? 1 : 0,
+      'observacoes': observacoes,
+      'data_cadastro': dataCadastro.toIso8601String(),
+    };
+  }
+
+  factory Doador.fromMap(Map<String, dynamic> map) {
+    return Doador(
+      id: map['id'] as String,
+      nome: map['nome'] as String,
+      telefone: map['telefone'] as String,
+      email: map['email'] as String?,
+      endereco: map['endereco'] as String?,
+      tipoDoacao: TipoDoacao.values.byName(map['tipo_doacao'] as String),
+      frequencia: FrequenciaDoacao.values.byName(map['frequencia'] as String),
+      valorEstimado: (map['valor_estimado'] as num?)?.toDouble(),
+      ativo: (map['ativo'] as int? ?? 1) == 1,
+      observacoes: map['observacoes'] as String?,
+      dataCadastro: DateTime.parse(map['data_cadastro'] as String),
+    );
+  }
+
   Doador copyWith({
     String? nome,
     String? telefone,

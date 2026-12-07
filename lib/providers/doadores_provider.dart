@@ -36,9 +36,16 @@ class DoadoresProvider extends ChangeNotifier {
   Future<void> carregar() async {
     _carregando = true;
     notifyListeners();
-    _doadores = await _repository.listar();
-    _carregando = false;
-    notifyListeners();
+    try {
+      _doadores = await _repository.listar();
+    } catch (e) {
+      // Com banco remoto, a busca pode falhar (sem internet, sem
+      // permissão). Sem este try, a tela ficaria carregando para sempre.
+      debugPrint('Erro ao carregar doadores: $e');
+    } finally {
+      _carregando = false;
+      notifyListeners();
+    }
   }
 
   void buscar(String termo) {
