@@ -1,0 +1,25 @@
+rules_version = '2';
+
+// Regras de segurança do Cloud Firestore — Santo Angelus.
+// Os doadores são dados pessoais (LGPD): só voluntários autenticados
+// no app podem ler ou gravar. Qualquer outra coleção fica bloqueada.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /doadores/{doadorId} {
+      allow read, delete: if request.auth != null;
+
+      // Na gravação, exige os campos obrigatórios com o tipo certo.
+      allow create, update: if request.auth != null
+        && request.resource.data.nome is string
+        && request.resource.data.nome.size() > 0
+        && request.resource.data.telefone is string
+        && request.resource.data.ativo is bool;
+    }
+
+    // Bloqueia todo o resto por padrão.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
