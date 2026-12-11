@@ -10,7 +10,9 @@ services:
       POSTGRES_PASSWORD: santo
       POSTGRES_DB: santo_angelus
     ports:
-      - "5432:5432"
+      # 5433 no seu computador, para não brigar com outro Postgres já instalado.
+      # Mude com DB_PORTA_HOST=xxxx docker compose up -d
+      - "${DB_PORTA_HOST:-5433}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:

@@ -30,7 +30,7 @@ docker compose up -d --build
 - A API sobe em `http://localhost:3000/api` e aplica as migrações sozinha.
 - O primeiro login é o `ADMIN_EMAIL` / `ADMIN_PASSWORD` do `.env`.
 - Dados de exemplo para apresentar o dashboard (não use em produção), rodando no seu computador com o banco do Docker:
-  `cd backend && npm install && npm run seed` (o `DATABASE_URL` do `.env.example` já aponta para `localhost:5432`).
+  `cd backend && npm install && npm run seed` (o `DATABASE_URL` do `.env.example` já aponta para `localhost:5433`).
 
 Sem Docker, com um PostgreSQL próprio:
 
