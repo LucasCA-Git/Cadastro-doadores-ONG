@@ -103,6 +103,21 @@ Só recebe quem está ativo, autorizou o WhatsApp e não é doador único.
 O evento fica salvo e, a cada data, dispara para o público do evento. Ninguém
 recebe duas vezes na mesma data, e o painel mostra o histórico de cada envio.
 
+## Esqueci minha senha
+
+Na tela de login, **Esqueci minha senha** envia um código de 6 números para o
+e-mail do usuário. O código vale por 15 minutos e aceita até 5 tentativas.
+Trocar a senha encerra as sessões abertas em outros aparelhos.
+
+- Configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` e `SMTP_FROM` no `backend/.env`
+  (ex.: Gmail com senha de app, ou o SMTP do provedor da ONG).
+- Sem SMTP, o código aparece no log: `docker compose logs api`.
+- Se o admin perder o acesso ao e-mail, redefina direto no servidor:
+
+```bash
+docker compose exec api node dist/cli/redefinir-senha.js admin@santoangelus.org NovaSenhaForte123
+```
+
 ## Google Forms
 
 Veja [`integrations/google-forms/Code.gs`](integrations/google-forms/Code.gs).

@@ -50,6 +50,27 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Pede um código de recuperação para o e-mail. Devolve a mensagem da API.
+  Future<String> esqueciSenha(String email) async {
+    final r = await _api.post('/auth/esqueci-senha', {'email': email})
+        as Map<String, dynamic>;
+    return r['mensagem'] as String;
+  }
+
+  /// Troca a senha usando o código recebido por e-mail.
+  Future<String> redefinirSenha(
+    String email,
+    String codigo,
+    String novaSenha,
+  ) async {
+    final r = await _api.post('/auth/redefinir-senha', {
+      'email': email,
+      'codigo': codigo,
+      'novaSenha': novaSenha,
+    }) as Map<String, dynamic>;
+    return r['mensagem'] as String;
+  }
+
   Future<void> sair() async {
     await _api.salvarToken(null);
     _nome = null;

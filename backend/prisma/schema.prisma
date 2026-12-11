@@ -87,7 +87,10 @@ model Usuario {
   papel     Papel    @default(OPERADOR)
   ativo     Boolean  @default(true)
   criadoEm  DateTime @default(now())
+  /// Tokens emitidos antes disso deixam de valer (troca de senha).
+  senhaAlteradaEm DateTime?
 
+  recuperacoes       RecuperacaoSenha[]
   doacoesCriadas     Doacao[]   @relation("DoacaoCriadaPor")
   doacoesConfirmadas Doacao[]   @relation("DoacaoConfirmadaPor")
   auditorias         AuditLog[]
@@ -248,4 +251,18 @@ model LembreteDoacao {
 
   @@unique([doadorId, dataPrevista])
   @@index([status])
+}
+
+/// Código de recuperação de senha (6 dígitos, guardado só o hash).
+model RecuperacaoSenha {
+  id         String    @id @default(uuid())
+  usuarioId  String
+  usuario    Usuario   @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  codigoHash String
+  expiraEm   DateTime
+  tentativas Int       @default(0)
+  usadoEm    DateTime?
+  criadoEm   DateTime  @default(now())
+
+  @@index([usuarioId, criadoEm])
 }

@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../core/theme/app_colors.dart';
 import '../providers/auth_provider.dart';
+import 'esqueci_senha_screen.dart';
 
 /// Tela de login dos voluntários da ONG (autentica na API).
 ///
@@ -55,12 +56,18 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  void _esqueciSenha() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Peça à coordenação para redefinir a sua senha.'),
+  Future<void> _esqueciSenha() async {
+    final mensagem = await Navigator.of(context).push<String>(
+      MaterialPageRoute(
+        builder: (_) =>
+            EsqueciSenhaScreen(emailInicial: _emailController.text.trim()),
       ),
     );
+    if (mensagem != null && mounted) {
+      _senhaController.clear();
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(mensagem)));
+    }
   }
 
   @override
