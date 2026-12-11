@@ -66,12 +66,9 @@ class _HomeScreenState extends State<HomeScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            _Saudacao(nome: auth.nome),
+            const SizedBox(height: 14),
             _CabecalhoInstitucional(),
-            if (auth.nome != null) ...[
-              const SizedBox(height: 12),
-              Text('Olá, ${auth.nome}!',
-                  style: Theme.of(context).textTheme.titleMedium),
-            ],
             if (provider.erro != null) ...[
               const SizedBox(height: 12),
               Text(provider.erro!,
@@ -186,8 +183,19 @@ class _CabecalhoInstitucional extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: AppColors.primary,
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [AppColors.primary, AppColors.primaryDark],
+        ),
         borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primary.withOpacity(0.25),
+            blurRadius: 12,
+            offset: const Offset(0, 6),
+          ),
+        ],
       ),
       child: Row(
         children: [
@@ -197,6 +205,7 @@ class _CabecalhoInstitucional extends StatelessWidget {
             decoration: BoxDecoration(
               color: Colors.white.withOpacity(0.15),
               shape: BoxShape.circle,
+              border: Border.all(color: AppColors.secondary, width: 1.5),
             ),
             child: const Icon(Icons.church, color: Colors.white, size: 28),
           ),
@@ -256,11 +265,24 @@ class _ModuloTile extends StatelessWidget {
       margin: EdgeInsets.zero,
       child: ListTile(
         onTap: onTap,
-        leading: Icon(
-          icone,
-          color: habilitado ? AppColors.primary : AppColors.textMuted,
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        leading: Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: (habilitado ? AppColors.primary : AppColors.textMuted)
+                .withOpacity(0.10),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Icon(
+            icone,
+            color: habilitado ? AppColors.primary : AppColors.textMuted,
+          ),
         ),
-        title: Text(titulo),
+        title: Text(
+          titulo,
+          style: const TextStyle(fontWeight: FontWeight.w600),
+        ),
         subtitle: Text(
           subtitulo,
           style: destaque
@@ -282,6 +304,33 @@ class _ModuloTile extends StatelessWidget {
                 ),
               ),
       ),
+    );
+  }
+}
+
+/// "Olá" com o nome do voluntário logado.
+class _Saudacao extends StatelessWidget {
+  const _Saudacao({this.nome});
+
+  final String? nome;
+
+  @override
+  Widget build(BuildContext context) {
+    final primeiroNome =
+        (nome?.trim().isNotEmpty ?? false) ? nome!.trim().split(' ').first : 'voluntário(a)';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Olá, $primeiroNome!',
+          style: Theme.of(context).textTheme.titleLarge,
+        ),
+        const SizedBox(height: 2),
+        Text(
+          'Obrigado por apoiar a missão hoje.',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+      ],
     );
   }
 }

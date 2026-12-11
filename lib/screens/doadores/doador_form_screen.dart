@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/formatters.dart';
+import '../../core/theme/app_colors.dart';
 import '../../models/doador.dart';
 import '../../providers/doadores_provider.dart';
 
@@ -141,9 +142,14 @@ class _DoadorFormScreenState extends State<DoadorFormScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            const _TituloSecao('Dados de contato'),
             TextFormField(
               controller: _nomeController,
-              decoration: const InputDecoration(labelText: 'Nome completo *'),
+              decoration: const InputDecoration(
+                labelText: 'Nome completo *',
+                prefixIcon: Icon(Icons.person_outline),
+              ),
+              textCapitalization: TextCapitalization.words,
               validator: (value) => (value == null || value.trim().isEmpty)
                   ? 'Informe o nome do doador'
                   : null,
@@ -153,6 +159,7 @@ class _DoadorFormScreenState extends State<DoadorFormScreen> {
               controller: _telefoneController,
               decoration: const InputDecoration(
                 labelText: 'Telefone / WhatsApp *',
+                prefixIcon: Icon(Icons.phone_outlined),
               ),
               keyboardType: TextInputType.phone,
               validator: (value) {
@@ -163,18 +170,28 @@ class _DoadorFormScreenState extends State<DoadorFormScreen> {
             const SizedBox(height: 14),
             TextFormField(
               controller: _emailController,
-              decoration: const InputDecoration(labelText: 'E-mail'),
+              decoration: const InputDecoration(
+                labelText: 'E-mail',
+                prefixIcon: Icon(Icons.email_outlined),
+              ),
               keyboardType: TextInputType.emailAddress,
             ),
             const SizedBox(height: 14),
             TextFormField(
               controller: _enderecoController,
-              decoration: const InputDecoration(labelText: 'Endereço'),
+              decoration: const InputDecoration(
+                labelText: 'Endereço',
+                prefixIcon: Icon(Icons.location_on_outlined),
+              ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 24),
+            const _TituloSecao('Sobre a doação'),
             DropdownButtonFormField<TipoDoacao>(
               value: _tipoDoacao,
-              decoration: const InputDecoration(labelText: 'Tipo de doação'),
+              decoration: const InputDecoration(
+                labelText: 'Tipo de doação',
+                prefixIcon: Icon(Icons.volunteer_activism_outlined),
+              ),
               items: TipoDoacao.values
                   .map((tipo) => DropdownMenuItem(
                         value: tipo,
@@ -188,7 +205,10 @@ class _DoadorFormScreenState extends State<DoadorFormScreen> {
             const SizedBox(height: 14),
             DropdownButtonFormField<FrequenciaDoacao>(
               value: _frequencia,
-              decoration: const InputDecoration(labelText: 'Frequência'),
+              decoration: const InputDecoration(
+                labelText: 'Frequência',
+                prefixIcon: Icon(Icons.repeat),
+              ),
               items: FrequenciaDoacao.values
                   .map((freq) => DropdownMenuItem(
                         value: freq,
@@ -204,19 +224,24 @@ class _DoadorFormScreenState extends State<DoadorFormScreen> {
               controller: _valorController,
               decoration: const InputDecoration(
                 labelText: 'Valor estimado (R\$) — opcional',
+                prefixIcon: Icon(Icons.payments_outlined),
               ),
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
             ),
             const SizedBox(height: 14),
             TextFormField(
               controller: _observacoesController,
-              decoration: const InputDecoration(labelText: 'Observações'),
+              decoration: const InputDecoration(
+                labelText: 'Observações',
+                alignLabelWithHint: true,
+              ),
               maxLines: 3,
             ),
             const SizedBox(height: 8),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text('Doador ativo'),
+              subtitle: const Text('Inativos continuam no histórico'),
               value: _ativo,
               onChanged: (value) => setState(() => _ativo = value),
             ),
@@ -246,6 +271,29 @@ class _DoadorFormScreenState extends State<DoadorFormScreen> {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Título pequeno que separa os grupos de campos do formulário.
+class _TituloSecao extends StatelessWidget {
+  const _TituloSecao(this.texto);
+
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Text(
+        texto.toUpperCase(),
+        style: const TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.8,
+          color: AppColors.secondary,
         ),
       ),
     );
