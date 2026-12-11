@@ -7,9 +7,9 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule, { rawBody: true });
 
   app.setGlobalPrefix('api');
-  app.enableCors({
-    origin: (process.env.CORS_ORIGINS ?? '*').split(',').map((o) => o.trim()),
-  });
+  // "*" libera qualquer origem; senão, lista separada por vírgula.
+  const origens = (process.env.CORS_ORIGINS ?? '*').split(',').map((o) => o.trim());
+  app.enableCors({ origin: origens.includes('*') ? true : origens });
   app.useGlobalPipes(
     new ValidationPipe({ whitelist: true, transform: true }),
   );
