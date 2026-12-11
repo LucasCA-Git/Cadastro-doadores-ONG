@@ -5,6 +5,7 @@ import { ScheduleModule } from '@nestjs/schedule';
 import { ServeStaticModule } from '@nestjs/serve-static';
 import { AuditModule } from './audit/audit.module';
 import { AutomacaoModule } from './automacao/automacao.module';
+import { CadastroModule } from './cadastro/cadastro.module';
 import { PASTA_UPLOADS } from './eventos/eventos.module';
 import { LembretesModule } from './lembretes/lembretes.module';
 import { AuthGuard } from './auth/auth.guard';
@@ -35,6 +36,7 @@ import { WhatsappModule } from './whatsapp/whatsapp.module';
     EventosModule,
     LembretesModule,
     AutomacaoModule,
+    CadastroModule,
   ],
   controllers: [HealthController],
   providers: [{ provide: APP_GUARD, useClass: AuthGuard }],

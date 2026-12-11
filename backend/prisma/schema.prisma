@@ -30,6 +30,8 @@ enum FrequenciaDoacao {
 enum OrigemCadastro {
   APP
   GOOGLE_FORMS
+  /// Formulário web público (QR code impresso).
+  FORMULARIO_WEB
 }
 
 enum StatusDoacao {

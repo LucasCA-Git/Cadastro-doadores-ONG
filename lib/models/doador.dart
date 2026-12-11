@@ -80,7 +80,15 @@ class Doador {
     DateTime? dataCadastro,
   }) : dataCadastro = dataCadastro ?? DateTime.now();
 
-  bool get veioDoFormulario => origem == 'GOOGLE_FORMS';
+  bool get veioDoFormulario =>
+      origem == 'GOOGLE_FORMS' || origem == 'FORMULARIO_WEB';
+
+  /// Texto da origem do cadastro, ex.: "via QR code".
+  String get origemLabel => switch (origem) {
+        'GOOGLE_FORMS' => 'via Google Forms',
+        'FORMULARIO_WEB' => 'via QR code (formulário)',
+        _ => 'pelo app',
+      };
 
   factory Doador.fromJson(Map<String, dynamic> json) => Doador(
         id: json['id'] as String,

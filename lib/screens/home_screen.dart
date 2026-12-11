@@ -6,6 +6,7 @@ import '../data/api_repositories.dart';
 import '../providers/auth_provider.dart';
 import '../providers/doadores_provider.dart';
 import '../widgets/stat_card.dart';
+import 'cadastro/qr_cadastro_screen.dart';
 import 'dashboard/dashboard_screen.dart';
 import 'doacoes/doacoes_list_screen.dart';
 import 'doadores/doadores_list_screen.dart';
@@ -125,6 +126,14 @@ class _HomeScreenState extends State<HomeScreen> {
               subtitulo: 'Registrar, confirmar e cancelar doações',
               habilitado: true,
               onTap: () => _abrir(const DoacoesListScreen()),
+            ),
+            const SizedBox(height: 10),
+            _ModuloTile(
+              icone: Icons.qr_code_2,
+              titulo: 'QR code de cadastro',
+              subtitulo: 'Formulário com PIX para novos doadores se cadastrarem',
+              habilitado: true,
+              onTap: () => _abrir(const QrCadastroScreen()),
             ),
             const SizedBox(height: 10),
             _ModuloTile(

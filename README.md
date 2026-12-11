@@ -118,6 +118,32 @@ Trocar a senha encerra as sessões abertas em outros aparelhos.
 docker compose exec api node dist/cli/redefinir-senha.js admin@santoangelus.org NovaSenhaForte123
 ```
 
+## Cadastro pelo QR code (formulário web)
+
+A pessoa nova não precisa do app: ela escaneia um QR code impresso, preenche o
+formulário em `/cadastro` (nome, WhatsApp, como quer ajudar, frequência, valor
+ou itens) e vê o **PIX da missão** com QR e "copia e cola". Ao enviar:
+
+- telefone novo vira doador (origem "via QR code");
+- o valor ou os itens informados entram como **doação pendente**, que o admin
+  confirma quando o PIX ou os itens chegarem (e aí começa a contagem dos lembretes);
+- telefone já cadastrado não tem os dados alterados (qualquer um pode digitar um número).
+
+No app, **QR code de cadastro** mostra o QR, copia o link, o link da imagem em alta
+resolução para imprimir e uma mensagem pronta para mandar no WhatsApp.
+
+Configure no `backend/.env`:
+
+| Variável | Para quê |
+|---|---|
+| `CADASTRO_URL` | Endereço que vai no QR. Sem ela, usa `PUBLIC_URL` + `/cadastro`. Para testar pelo celular na mesma rede, use o IP do computador (ex.: `http://192.168.0.10:3000/cadastro`). |
+| `PIX_CHAVE`, `PIX_NOME`, `PIX_CIDADE` | PIX mostrado no formulário. Sem chave, o bloco do PIX não aparece. |
+
+Proteções: campo invisível contra robôs e no máximo 5 envios a cada 10 minutos por IP.
+
+> Prefere o Google Forms? Defina `CADASTRO_URL` com o link do formulário do Google
+> e use a integração abaixo: o QR do app passa a apontar para ele.
+
 ## Google Forms
 
 Veja [`integrations/google-forms/Code.gs`](integrations/google-forms/Code.gs).

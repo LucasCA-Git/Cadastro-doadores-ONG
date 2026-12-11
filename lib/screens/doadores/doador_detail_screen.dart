@@ -99,7 +99,7 @@ class DoadorDetailScreen extends StatelessWidget {
             icone: Icons.event,
             titulo: 'Cadastrado em',
             valor: '${formatoData.format(doador.dataCadastro)}'
-                '${doador.veioDoFormulario ? ' · via Google Forms' : ''}',
+                ' · ${doador.origemLabel}',
           ),
           if (doador.observacoes != null && doador.observacoes!.isNotEmpty)
             _InfoTile(
