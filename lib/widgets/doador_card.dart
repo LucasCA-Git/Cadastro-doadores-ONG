@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/formatters.dart';
 import '../core/theme/app_colors.dart';
 import '../models/doador.dart';
 
@@ -33,7 +34,7 @@ class DoadorCard extends StatelessWidget {
           style: const TextStyle(fontWeight: FontWeight.w600),
         ),
         subtitle: Text(
-          '${doador.tipoDoacao.label} · ${doador.frequencia.label} · ${doador.telefone}',
+          '${doador.tipoDoacao.label} · ${doador.frequencia.label} · ${formatarTelefone(doador.telefone)}',
         ),
         trailing: Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),

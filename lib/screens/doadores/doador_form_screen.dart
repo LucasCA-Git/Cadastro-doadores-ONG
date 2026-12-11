@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/formatters.dart';
 import '../../models/doador.dart';
 import '../../providers/doadores_provider.dart';
 
@@ -30,6 +31,7 @@ class _DoadorFormScreenState extends State<DoadorFormScreen> {
   late TipoDoacao _tipoDoacao;
   late FrequenciaDoacao _frequencia;
   late bool _ativo;
+  late bool _consentimento;
 
   bool _salvando = false;
 
@@ -51,6 +53,7 @@ class _DoadorFormScreenState extends State<DoadorFormScreen> {
     _tipoDoacao = doador?.tipoDoacao ?? TipoDoacao.financeira;
     _frequencia = doador?.frequencia ?? FrequenciaDoacao.mensal;
     _ativo = doador?.ativo ?? true;
+    _consentimento = doador?.consentimentoWhatsapp ?? false;
   }
 
   @override
@@ -70,48 +73,57 @@ class _DoadorFormScreenState extends State<DoadorFormScreen> {
     setState(() => _salvando = true);
     final provider = context.read<DoadoresProvider>();
 
-    final valorTexto = _valorController.text.trim().replaceAll(',', '.');
-    final valorEstimado = valorTexto.isEmpty ? null : double.tryParse(valorTexto);
+    final valorEstimado = lerValorDigitado(_valorController.text);
 
-    if (_editando) {
-      final atualizado = widget.doador!.copyWith(
-        nome: _nomeController.text.trim(),
-        telefone: _telefoneController.text.trim(),
-        email: _emailController.text.trim().isEmpty
-            ? null
-            : _emailController.text.trim(),
-        endereco: _enderecoController.text.trim().isEmpty
-            ? null
-            : _enderecoController.text.trim(),
-        tipoDoacao: _tipoDoacao,
-        frequencia: _frequencia,
-        valorEstimado: valorEstimado,
-        ativo: _ativo,
-        observacoes: _observacoesController.text.trim().isEmpty
-            ? null
-            : _observacoesController.text.trim(),
-      );
-      await provider.atualizar(atualizado);
-    } else {
-      final novo = Doador(
-        id: DateTime.now().microsecondsSinceEpoch.toString(),
-        nome: _nomeController.text.trim(),
-        telefone: _telefoneController.text.trim(),
-        email: _emailController.text.trim().isEmpty
-            ? null
-            : _emailController.text.trim(),
-        endereco: _enderecoController.text.trim().isEmpty
-            ? null
-            : _enderecoController.text.trim(),
-        tipoDoacao: _tipoDoacao,
-        frequencia: _frequencia,
-        valorEstimado: valorEstimado,
-        ativo: _ativo,
-        observacoes: _observacoesController.text.trim().isEmpty
-            ? null
-            : _observacoesController.text.trim(),
-      );
-      await provider.adicionar(novo);
+    try {
+      if (_editando) {
+        final atualizado = widget.doador!.copyWith(
+          nome: _nomeController.text.trim(),
+          telefone: _telefoneController.text.trim(),
+          email: _emailController.text.trim().isEmpty
+              ? null
+              : _emailController.text.trim(),
+          endereco: _enderecoController.text.trim().isEmpty
+              ? null
+              : _enderecoController.text.trim(),
+          tipoDoacao: _tipoDoacao,
+          frequencia: _frequencia,
+          valorEstimado: valorEstimado,
+          ativo: _ativo,
+          observacoes: _observacoesController.text.trim().isEmpty
+              ? null
+              : _observacoesController.text.trim(),
+          consentimentoWhatsapp: _consentimento,
+        );
+        await provider.atualizar(atualizado);
+      } else {
+        final novo = Doador(
+          id: DateTime.now().microsecondsSinceEpoch.toString(),
+          nome: _nomeController.text.trim(),
+          telefone: _telefoneController.text.trim(),
+          email: _emailController.text.trim().isEmpty
+              ? null
+              : _emailController.text.trim(),
+          endereco: _enderecoController.text.trim().isEmpty
+              ? null
+              : _enderecoController.text.trim(),
+          tipoDoacao: _tipoDoacao,
+          frequencia: _frequencia,
+          valorEstimado: valorEstimado,
+          ativo: _ativo,
+          observacoes: _observacoesController.text.trim().isEmpty
+              ? null
+              : _observacoesController.text.trim(),
+          consentimentoWhatsapp: _consentimento,
+        );
+        await provider.adicionar(novo);
+      }
+    } catch (e) {
+      // Ex.: telefone inválido ou já cadastrado (mensagem vem da API).
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      setState(() => _salvando = false);
+      return;
     }
 
     if (!mounted) return;
@@ -143,9 +155,10 @@ class _DoadorFormScreenState extends State<DoadorFormScreen> {
                 labelText: 'Telefone / WhatsApp *',
               ),
               keyboardType: TextInputType.phone,
-              validator: (value) => (value == null || value.trim().isEmpty)
-                  ? 'Informe um telefone de contato'
-                  : null,
+              validator: (value) {
+                final digitos = (value ?? '').replaceAll(RegExp(r'\D'), '');
+                return digitos.length < 10 ? 'Informe DDD + número' : null;
+              },
             ),
             const SizedBox(height: 14),
             TextFormField(
@@ -206,6 +219,13 @@ class _DoadorFormScreenState extends State<DoadorFormScreen> {
               title: const Text('Doador ativo'),
               value: _ativo,
               onChanged: (value) => setState(() => _ativo = value),
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Autoriza contato pelo WhatsApp'),
+              subtitle: const Text('Necessário para receber convites dos eventos (LGPD).'),
+              value: _consentimento,
+              onChanged: (value) => setState(() => _consentimento = value),
             ),
             const SizedBox(height: 20),
             SizedBox(

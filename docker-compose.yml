@@ -1,0 +1,40 @@
+# Ambiente local: banco PostgreSQL + API.
+#   docker compose up -d db          -> só o banco (para rodar a API com npm run start:dev)
+#   docker compose up -d --build     -> banco + API em http://localhost:3000/api
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: santo
+      POSTGRES_PASSWORD: santo
+      POSTGRES_DB: santo_angelus
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U santo -d santo_angelus"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - ./backend/.env
+    environment:
+      DATABASE_URL: postgresql://santo:santo@db:5432/santo_angelus?schema=public
+    ports:
+      - "3000:3000"
+    volumes:
+      # Imagens dos eventos enviadas pelo app
+      - uploads:/app/uploads
+
+volumes:
+  pgdata:
+  uploads:

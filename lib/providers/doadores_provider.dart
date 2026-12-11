@@ -7,17 +7,19 @@ import '../models/doador.dart';
 /// filtro de busca e operações de CRUD. As telas apenas "escutam" este
 /// provider (via [Consumer]/[context.watch]) e chamam seus métodos.
 class DoadoresProvider extends ChangeNotifier {
-  DoadoresProvider(this._repository) {
-    carregar();
-  }
+  /// A lista é carregada pela tela inicial depois do login ([carregar]).
+  DoadoresProvider(this._repository);
 
   final DoadorRepository _repository;
 
   List<Doador> _doadores = [];
   bool _carregando = false;
+  String? _erro;
   String _termoBusca = '';
 
   bool get carregando => _carregando;
+  String? get erro => _erro;
+  DoadorRepository get repository => _repository;
   String get termoBusca => _termoBusca;
 
   List<Doador> get doadores {
@@ -35,8 +37,13 @@ class DoadoresProvider extends ChangeNotifier {
 
   Future<void> carregar() async {
     _carregando = true;
+    _erro = null;
     notifyListeners();
-    _doadores = await _repository.listar();
+    try {
+      _doadores = await _repository.listar();
+    } catch (e) {
+      _erro = e.toString();
+    }
     _carregando = false;
     notifyListeners();
   }

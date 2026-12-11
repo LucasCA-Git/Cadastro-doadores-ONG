@@ -1,0 +1,251 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Papel {
+  ADMIN
+  OPERADOR
+}
+
+enum TipoDoacao {
+  FINANCEIRA
+  ITENS_BENS
+  SERVICOS_VOLUNTARIADO
+}
+
+enum FrequenciaDoacao {
+  UNICA
+  SEMANAL
+  MENSAL
+  TRIMESTRAL
+  ANUAL
+}
+
+enum OrigemCadastro {
+  APP
+  GOOGLE_FORMS
+}
+
+enum StatusDoacao {
+  PENDENTE
+  CONFIRMADA
+  CANCELADA
+}
+
+enum FormaPagamento {
+  PIX
+  DINHEIRO
+  CARTAO
+  TRANSFERENCIA
+  BOLETO
+  OUTRO
+}
+
+enum StatusEvento {
+  RASCUNHO
+  ENVIANDO
+  CONCLUIDO
+  CANCELADO
+}
+
+enum StatusLembrete {
+  AGUARDANDO_APROVACAO
+  APROVADO
+  ENVIADO
+  ENTREGUE
+  LIDO
+  FALHOU
+  IGNORADO
+}
+
+enum RecorrenciaEvento {
+  NENHUMA
+  SEMANAL
+  ANUAL
+  DATAS
+}
+
+enum StatusEnvio {
+  PENDENTE
+  ENVIADO
+  ENTREGUE
+  LIDO
+  FALHOU
+}
+
+model Usuario {
+  id        String   @id @default(uuid())
+  nome      String
+  email     String   @unique
+  senhaHash String
+  papel     Papel    @default(OPERADOR)
+  ativo     Boolean  @default(true)
+  criadoEm  DateTime @default(now())
+
+  doacoesCriadas     Doacao[]   @relation("DoacaoCriadaPor")
+  doacoesConfirmadas Doacao[]   @relation("DoacaoConfirmadaPor")
+  auditorias         AuditLog[]
+}
+
+model Doador {
+  id                    String           @id @default(uuid())
+  nome                  String
+  /// Telefone normalizado (55 + DDD + número). Chave de deduplicação e destino do WhatsApp.
+  telefone              String           @unique
+  email                 String?
+  endereco              String?
+  tipoDoacao            TipoDoacao
+  frequencia            FrequenciaDoacao
+  valorEstimado         Decimal?         @db.Decimal(12, 2)
+  ativo                 Boolean          @default(true)
+  observacoes           String?
+  origem                OrigemCadastro   @default(APP)
+  consentimentoWhatsapp Boolean          @default(false)
+  consentimentoEm       DateTime?
+  formsResponseId       String?          @unique
+  /// Admin aprovou o envio automático de lembretes (sem passar pela fila de aprovação).
+  lembreteAutomatico    Boolean          @default(false)
+  /// Próxima data de lembrete, contada a partir da última doação confirmada + frequência.
+  proximoLembrete       DateTime?
+  dataCadastro          DateTime         @default(now())
+  atualizadoEm          DateTime         @updatedAt
+
+  doacoes   Doacao[]
+  envios    EnvioMensagem[]
+  lembretes LembreteDoacao[]
+
+  @@index([ativo])
+  @@index([proximoLembrete])
+}
+
+model Doacao {
+  id                 String          @id @default(uuid())
+  doadorId           String
+  eventoId           String?
+  tipo               TipoDoacao
+  /// Valor em reais. Obrigatório para doações financeiras.
+  valor              Decimal?        @db.Decimal(12, 2)
+  descricaoItens     String?
+  formaPagamento     FormaPagamento?
+  /// Data em que a doação foi efetivamente feita (não a data do registro).
+  dataDoacao         DateTime
+  status             StatusDoacao    @default(PENDENTE)
+  observacoes        String?
+  comprovanteUrl     String?
+  criadoPorId        String?
+  confirmadoPorId    String?
+  confirmadoEm       DateTime?
+  motivoCancelamento String?
+  criadoEm           DateTime        @default(now())
+  atualizadoEm       DateTime        @updatedAt
+
+  doador        Doador   @relation(fields: [doadorId], references: [id])
+  evento        Evento?  @relation(fields: [eventoId], references: [id])
+  criadoPor     Usuario? @relation("DoacaoCriadaPor", fields: [criadoPorId], references: [id])
+  confirmadoPor Usuario? @relation("DoacaoConfirmadaPor", fields: [confirmadoPorId], references: [id])
+
+  @@index([doadorId, dataDoacao])
+  @@index([status, dataDoacao])
+  @@index([eventoId])
+}
+
+model Evento {
+  id                 String            @id @default(uuid())
+  nome               String
+  descricao          String?
+  dataEvento         DateTime
+  /// Texto livre usado no app e no modo dry-run. Aceita {{nome}} e {{evento}}.
+  mensagem           String
+  /// Nome do template aprovado na Meta. Parâmetros do corpo: {{1}} = nome do doador, {{2}} = nome do evento.
+  whatsappTemplate   String?
+  idiomaTemplate     String            @default("pt_BR")
+  metaValor          Decimal?          @db.Decimal(12, 2)
+  status             StatusEvento      @default(RASCUNHO)
+  /// Imagem enviada no cabeçalho da mensagem (caminho /uploads/... ou URL pública).
+  imagemUrl          String?
+  /// Oração enviada antes do pedido (parâmetro {{3}} do template).
+  oracao             String?
+  recorrencia        RecorrenciaEvento @default(NENHUMA)
+  /// 0 = domingo ... 6 = sábado (recorrência SEMANAL).
+  diaSemana          Int?
+  /// Horário de Brasília (HH:mm) para o envio automático.
+  horaEnvio          String            @default("09:00")
+  /// Datas de envio (DATAS) ou dia/mês de referência (ANUAL, ex.: 25/12).
+  datasEnvio         DateTime[]
+  automacaoAtiva     Boolean           @default(false)
+  proximoEnvio       DateTime?
+  filtroApenasAtivos Boolean           @default(true)
+  filtroTipoDoacao   TipoDoacao?
+  filtroFrequencia   FrequenciaDoacao?
+  disparadoEm        DateTime?
+  criadoEm           DateTime          @default(now())
+  atualizadoEm       DateTime          @updatedAt
+
+  doacoes Doacao[]
+  envios  EnvioMensagem[]
+}
+
+model EnvioMensagem {
+  id           String      @id @default(uuid())
+  eventoId     String
+  doadorId     String
+  /// Ocorrência do evento ("unica" ou a data AAAA-MM-DD do envio recorrente).
+  ocorrencia   String      @default("unica")
+  telefone     String
+  status       StatusEnvio @default(PENDENTE)
+  waMessageId  String?     @unique
+  erro         String?
+  tentativas   Int         @default(0)
+  enviadoEm    DateTime?
+  atualizadoEm DateTime    @updatedAt
+  criadoEm     DateTime    @default(now())
+
+  evento Evento @relation(fields: [eventoId], references: [id])
+  doador Doador @relation(fields: [doadorId], references: [id])
+
+  @@unique([eventoId, doadorId, ocorrencia])
+  @@index([status])
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  entidade   String
+  entidadeId String
+  acao       String
+  usuarioId  String?
+  antes      Json?
+  depois     Json?
+  criadoEm   DateTime @default(now())
+
+  usuario Usuario? @relation(fields: [usuarioId], references: [id])
+
+  @@index([entidade, entidadeId])
+}
+
+/// Lembrete de doação recorrente (semanal, mensal...) para um doador.
+model LembreteDoacao {
+  id            String           @id @default(uuid())
+  doadorId      String
+  /// Data em que o lembrete venceu (última doação + frequência).
+  dataPrevista  DateTime
+  frequencia    FrequenciaDoacao
+  status        StatusLembrete   @default(AGUARDANDO_APROVACAO)
+  waMessageId   String?          @unique
+  erro          String?
+  aprovadoPorId String?
+  aprovadoEm    DateTime?
+  enviadoEm     DateTime?
+  criadoEm      DateTime         @default(now())
+  atualizadoEm  DateTime         @updatedAt
+
+  doador Doador @relation(fields: [doadorId], references: [id])
+
+  @@unique([doadorId, dataPrevista])
+  @@index([status])
+}

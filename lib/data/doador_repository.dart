@@ -1,18 +1,60 @@
+import '../core/api/api_client.dart';
 import '../models/doador.dart';
 
 /// Contrato de acesso a dados dos doadores.
 ///
-/// Hoje existe apenas a implementação [InMemoryDoadorRepository], usada
-/// para o front funcionar de forma independente (sem precisar de um
-/// backend pronto) durante a apresentação. Nas próximas fases, uma nova
-/// classe (ex.: `FirebaseDoadorRepository` ou `ApiDoadorRepository`)
-/// implementa esta mesma interface e é trocada em um único lugar
-/// (`main.dart`), sem precisar alterar nenhuma tela.
+/// [ApiDoadorRepository] é a implementação usada pelo app (API NestJS).
+/// [InMemoryDoadorRepository] continua disponível para testes e demonstrações
+/// sem backend.
 abstract class DoadorRepository {
   Future<List<Doador>> listar();
   Future<void> adicionar(Doador doador);
   Future<void> atualizar(Doador doador);
   Future<void> remover(String id);
+}
+
+/// Implementação real: fala com a API (`/api/doadores`).
+class ApiDoadorRepository implements DoadorRepository {
+  ApiDoadorRepository(this._api);
+
+  final ApiClient _api;
+
+  @override
+  Future<List<Doador>> listar() async {
+    final lista = await _api.get('/doadores') as List;
+    return lista.cast<Map<String, dynamic>>().map(Doador.fromJson).toList();
+  }
+
+  @override
+  Future<void> adicionar(Doador doador) => _api.post('/doadores', doador.toJson());
+
+  @override
+  Future<void> atualizar(Doador doador) =>
+      _api.patch('/doadores/${doador.id}', doador.toJson());
+
+  /// Na API o doador é inativado (o histórico de doações é preservado).
+  @override
+  Future<void> remover(String id) => _api.delete('/doadores/$id');
+
+  Future<ResumoDoador> resumo(String id) async => ResumoDoador.fromJson(
+        await _api.get('/doadores/$id/resumo') as Map<String, dynamic>,
+      );
+
+  /// Prévia da agenda de lembretes com outra frequência.
+  Future<AgendaDoador> agenda(String id, FrequenciaDoacao frequencia) async =>
+      AgendaDoador.fromJson(await _api.get('/doadores/$id/agenda',
+          query: {'frequencia': frequencia.api}) as Map<String, dynamic>);
+
+  /// Admin aprova a troca de frequência (e, se quiser, o envio automático).
+  Future<Doador> alterarFrequencia(
+    String id,
+    FrequenciaDoacao frequencia, {
+    bool? lembreteAutomatico,
+  }) async =>
+      Doador.fromJson(await _api.post('/doadores/$id/frequencia', {
+        'frequencia': frequencia.api,
+        if (lembreteAutomatico != null) 'lembreteAutomatico': lembreteAutomatico,
+      }) as Map<String, dynamic>);
 }
 
 /// Implementação simples em memória, com alguns registros de exemplo

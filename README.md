@@ -1,71 +1,131 @@
-# Santo Angelus — Cadastro de Doadores (projeto base)
+# Santo Angelus — Doadores, Doações e Eventos
 
-Projeto base em **Flutter/Dart** (web + mobile, mesmo código-fonte) para o
-Trabalho Acadêmico de apoio tecnológico à ONG **Santo Angelus**.
-
-Esta primeira entrega contém a estrutura do app e o módulo de
-**cadastro, listagem, edição e remoção de doadores**, com os dados
-guardados em memória (sem backend ainda) para permitir apresentar o
-front funcionando hoje, sem depender de nenhum serviço externo.
+Sistema da Missão Católica **Santo Angelus** para controlar doadores, doações
+e campanhas pelo WhatsApp. App em **Flutter** (web + Android/iOS, mesmo
+código) e API em **NestJS + PostgreSQL** (em container).
 
 ![Tela figma](img/preview_telas_doadores.png)
 
-## O que já funciona
+## O que o sistema faz
 
-- Painel inicial com indicadores (total de doadores, ativos, doações mensais);
-- Cadastro de doador (nome, telefone, e-mail, endereço, tipo de doação,
-  frequência, valor estimado, observações, status ativo/inativo);
-- Listagem com busca por nome;
-- Edição e remoção de um doador;
-- Identidade visual provisória (cores bordô/dourado inspiradas no
-  material institucional da ONG) — pronta para ser substituída pelo
-  Figma oficial (ver `lib/core/theme/`).
+| Módulo | Resumo |
+|---|---|
+| **Dashboard** | Arrecadação por dia, semana, mês ou ano; ticket médio; doações por tipo e status; maiores doadores; doadores recorrentes sem doar há 45 dias. |
+| **Doações** | Cada doação tem doador, data, tipo (valor, itens como cesta básica, serviço), forma de pagamento e evento. Status pendente, confirmada ou cancelada (com motivo). Nada é apagado, e todo ajuste fica na auditoria. |
+| **Doadores** | Cadastro manual ou pelo **Google Forms** (vai direto para a API). Mostra primeira e última doação, total e periodicidade real. |
+| **Lembretes** | A partir da doação, conta a frequência escolhida (semanal, mensal...) e, na data, envia um lembrete pelo WhatsApp. O lembrete passa pela aprovação do admin, ou sai sozinho se o admin aprovou o envio automático daquele doador. |
+| **Eventos** | Campanhas (ex.: Domingo da Misericórdia) com **imagem**, **oração** e pedido. Podem ser disparadas na hora ou ficar salvas com envio automático **toda semana**, **todo ano** (Natal) ou em **datas específicas**. |
+
+Detalhes de requisitos e arquitetura: [`_bmad-output/planning-artifacts/`](_bmad-output/planning-artifacts/).
 
 ## Como rodar
 
-Pré-requisito: [Flutter SDK](https://docs.flutter.dev/get-started/install)
-instalado (`flutter doctor` sem erros bloqueantes).
+### 1. Banco e API (Docker)
 
 ```bash
-# 1) Dentro da pasta do projeto, gere as pastas de plataforma
-#    (android/, ios/, web/...) compatíveis com a versão do Flutter
-#    instalada na sua máquina. Isso não sobrescreve lib/ nem pubspec.yaml.
-flutter create .
+cp backend/.env.example backend/.env   # edite JWT_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD...
+docker compose up -d --build
+```
 
-# 2) Instale as dependências
+- A API sobe em `http://localhost:3000/api` e aplica as migrações sozinha.
+- O primeiro login é o `ADMIN_EMAIL` / `ADMIN_PASSWORD` do `.env`.
+- Dados de exemplo para apresentar o dashboard (não use em produção), rodando no seu computador com o banco do Docker:
+  `cd backend && npm install && npm run seed` (o `DATABASE_URL` do `.env.example` já aponta para `localhost:5432`).
+
+Sem Docker, com um PostgreSQL próprio:
+
+```bash
+cd backend
+npm install
+npx prisma migrate deploy
+npm run seed        # opcional
+npm run start:dev
+```
+
+### 2. App Flutter
+
+```bash
+flutter create .          # gera android/, ios/, web/ para a sua versão do Flutter
 flutter pub get
-
-# 3) Rode no navegador (mais rápido para apresentar)
-flutter run -d chrome
-
-# ...ou em um emulador/celular Android/iOS conectado
-flutter run
+flutter run -d chrome --dart-define=API_URL=http://localhost:3000/api
+# Emulador Android: --dart-define=API_URL=http://10.0.2.2:3000/api
 ```
 
-> Por que o passo 1? Assim o projeto sempre gera os arquivos nativos
-> (Gradle, Info.plist, index.html, etc.) já compatíveis com a versão do
-> Flutter de quem for rodar, evitando os problemas mais comuns de
-> "não roda na minha máquina" em projetos acadêmicos compartilhados por
-> zip/repositório.
+## WhatsApp (Cloud API da Meta)
 
-## Estrutura de pastas
+Sem `WHATSAPP_TOKEN` a API funciona em **modo simulação**: registra tudo como
+enviado, mas não manda nada. Para enviar de verdade:
+
+1. Crie o app na Meta, com WhatsApp Business verificado, e preencha
+   `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET` e
+   `WHATSAPP_VERIFY_TOKEN`.
+2. Webhook de status: `https://SEU_DOMINIO/api/webhooks/whatsapp`, campo `messages`.
+3. Aprove os templates (categoria Marketing, idioma pt_BR):
+
+| Template | Cabeçalho | Corpo |
+|---|---|---|
+| `convite_evento_doacao` | Imagem (se o evento tiver imagem) | `{{1}}` nome, `{{2}}` evento, `{{3}}` oração (se o evento tiver oração) |
+| `lembrete_doacao` | — | `{{1}}` nome, `{{2}}` frequência (ex.: "mensal") |
+
+> A Meta só aceita mensagens ativas por **template aprovado**. O texto que você
+> digita no app serve de prévia e precisa ser igual ao do template. Se você
+> quiser eventos com e sem imagem ou oração, crie um template para cada variação.
+
+4. Para eventos com imagem, defina `PUBLIC_URL` (endereço público da API) para
+   a Meta conseguir baixar o arquivo em `/uploads/...`.
+
+## Automação (lembretes e eventos agendados)
+
+Roda **dentro da API**, a cada 10 minutos (`AUTOMACAO_ATIVA=false` desliga).
+Não precisa de um script Python separado: assim ela usa o mesmo banco, as
+mesmas regras e a mesma fila de envio do resto do sistema. Pelo app, o admin
+também pode rodar a automação na hora (botão ▶ em *Lembretes*).
+
+**Lembretes.** Exemplo: João doou uma cesta básica hoje e escolheu doar toda semana.
+
+1. Ao confirmar a doação, o próximo lembrete fica para daqui a 7 dias.
+2. No dia, a automação cria o lembrete:
+   - se o admin aprovou o envio automático do João, a mensagem sai sozinha;
+   - se não aprovou, o lembrete fica em *Lembretes → Aguardando aprovação*.
+3. Se o João avisar que prefere doar uma vez por mês, o admin abre o João,
+   toca em **Alterar frequência / envio**, vê as novas datas e toca em **Aprovar**.
+4. Cada nova doação confirmada recomeça a contagem. Cancelar uma doação volta a
+   contagem para a doação anterior.
+
+Só recebe quem está ativo, autorizou o WhatsApp e não é doador único.
+
+**Eventos agendados.** Exemplos de agenda:
+
+- todo domingo às 09:00;
+- todo ano em 25/12;
+- em datas específicas.
+
+O evento fica salvo e, a cada data, dispara para o público do evento. Ninguém
+recebe duas vezes na mesma data, e o painel mostra o histórico de cada envio.
+
+## Google Forms
+
+Veja [`integrations/google-forms/Code.gs`](integrations/google-forms/Code.gs).
+Cole o script no editor do formulário e defina as propriedades `API_URL` e
+`WEBHOOK_SECRET` (o mesmo `FORMS_WEBHOOK_SECRET` da API). Depois crie o gatilho
+*Ao enviar formulário* para `aoEnviarFormulario`.
+
+## Testes
+
+```bash
+cd backend && npm test     # agenda, periodicidade, telefone, mapeamento do Forms
+flutter test               # modelos e formatadores
+```
+
+## Estrutura
 
 ```
-lib/
-  core/theme/         # cores e tema visual (placeholder da identidade da ONG)
-  models/             # modelos de dados (Doador, enums)
-  data/                # camada de acesso a dados (hoje: em memória)
-  providers/           # estado da aplicação (Provider/ChangeNotifier)
-  screens/             # telas (home, doadores)
-  widgets/             # componentes reutilizáveis
-  main.dart            # ponto de entrada do app
+backend/                  API NestJS + Prisma (PostgreSQL)
+  prisma/                 schema, migrações e seed
+  src/lembretes/          lembretes por frequência + aprovação
+  src/eventos/            eventos, upload de imagem e disparo
+  src/automacao/          tarefa a cada 10 min
+integrations/google-forms Apps Script do formulário
+lib/                      app Flutter (models, data, providers, screens, widgets)
+docker-compose.yml        postgres + api
 ```
-
-## Próximos passos (ver documentação completa do projeto)
-
-1. Trocar o repositório em memória por um banco de dados real
-   (Firebase Firestore ou API própria + PostgreSQL);
-2. Aplicar a identidade visual definitiva a partir do protótipo Figma;
-3. Autenticação/login para os voluntários responsáveis pelo cadastro;
-4. Módulo de beneficiários (Colo de Mãe, Missão de Rua, Caminhando na
-   Fé, Taekwondo) e relatórios.
